@@ -130,10 +130,9 @@ final class AudioSessionPolicyExhaustiveTests: XCTestCase {
                         } else {
                             XCTAssertEqual(decision, .playbackPreset, "listener must use playback: \(context)")
                         }
-                        // The media mode exists only to replace a chat mode that
-                        // has no VPIO behind it.
-                        if decision == .recordingMediaMode {
-                            XCTAssertFalse(expectsPlatform, "media mode with VPIO expected: \(context)")
+                        // Media mode is used when VPIO is off, or when muted (VPIO input inactive).
+                        if decision == .recordingMediaMode && expectsPlatform {
+                            XCTAssertFalse(isRecordingEnabled, "media mode while actively recording with VPIO: \(context)")
                         }
                     }
                 }
@@ -251,9 +250,9 @@ final class AudioSessionPolicyStressTests: XCTestCase {
                 if model.hasRecorded {
                     XCTAssertNotEqual(model.decision, .playbackPreset, "seed \(seed)\n\(trace)")
                 }
-                // The media mode is only ever chosen without VPIO behind it.
-                if model.decision == .recordingMediaMode {
-                    XCTAssertFalse(model.isPlatformVoiceProcessingExpected, "seed \(seed)\n\(trace)")
+                // Media mode with VPIO only happens when muted (input inactive).
+                if model.decision == .recordingMediaMode && model.isPlatformVoiceProcessingExpected {
+                    XCTAssertFalse(model.isRecordingEnabled, "seed \(seed)\n\(trace)")
                 }
                 // A stopped engine always resets, so the next call starts clean.
                 if !model.isPlayoutEnabled, !model.isRecordingEnabled {

@@ -99,6 +99,9 @@ enum LKAudioSessionPolicyResolver {
     ) -> LKAudioSessionDecision {
         guard resolvesByEngineState else { return .pushedVerbatim }
         guard isRecordingEnabled || hasRecorded else { return .playbackPreset }
+        // Muted: VPIO's input is inactive, so the chat mode's reduced output
+        // gain is uncompensated. Media mode keeps the volume register stable.
+        guard isRecordingEnabled else { return .recordingMediaMode }
         return isPlatformVoiceProcessingExpected ? .pushedVerbatim : .recordingMediaMode
     }
 

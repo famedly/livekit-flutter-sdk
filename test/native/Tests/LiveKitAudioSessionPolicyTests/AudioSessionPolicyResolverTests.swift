@@ -79,12 +79,12 @@ final class AudioSessionDecisionTests: XCTestCase {
         )
     }
 
-    func testMutingKeepsTheCapturingSessionShape() {
-        // Muting stops the engine's recording side but the call is still a
-        // call: the category must not flip back to playback.
+    func testMutingUsesMediaModeForConsistentVolume() {
+        // Muted: VPIO's input path stops, so the chat mode's call-tuned output
+        // gain is uncompensated. Use media mode regardless of VPIO expectation.
         XCTAssertEqual(
             decision(isRecordingEnabled: false, hasRecorded: true, isPlatformVoiceProcessingExpected: true),
-            .pushedVerbatim
+            .recordingMediaMode
         )
         XCTAssertEqual(
             decision(isRecordingEnabled: false, hasRecorded: true, isPlatformVoiceProcessingExpected: false),
@@ -348,10 +348,8 @@ final class ReportedScenarioTests: XCTestCase {
         engine.update(playout: true, recording: true) // unmute again
         observed.append(engine.decision(platformVoiceProcessing: true))
 
-        // One transition into the call shape, then stable. Before the fix the
-        // third entry was .playbackPreset again, which is what moved playback
-        // back and forth between the media and call volume registers.
-        XCTAssertEqual(observed, [.playbackPreset, .pushedVerbatim, .pushedVerbatim, .pushedVerbatim])
+        // Muted states use media mode; active capture uses the call shape with VPIO.
+        XCTAssertEqual(observed, [.playbackPreset, .pushedVerbatim, .recordingMediaMode, .pushedVerbatim])
     }
 
     func testJoinMutedThenToggleWithSoftwareVoiceProcessing() {
